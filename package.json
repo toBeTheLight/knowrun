@@ -1,0 +1,37 @@
+{
+  "name": "skillwork",
+  "version": "0.1.0",
+  "description": "Workspace CLI for Agent Skills. Share knowledge and scripts while developing; bundle each skill into a self-contained package.",
+  "type": "module",
+  "bin": {
+    "skillwork": "./bin/skillwork.js"
+  },
+  "files": [
+    "bin",
+    "src"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "skillwork": "node bin/skillwork.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/toBeTheLight/skillwork.git"
+  },
+  "bugs": {
+    "url": "https://github.com/toBeTheLight/skillwork/issues"
+  },
+  "homepage": "https://github.com/toBeTheLight/skillwork#readme",
+  "keywords": [
+    "agent-skills",
+    "cli",
+    "workspace"
+  ],
+  "dependencies": {
+    "js-yaml": "^4.1.1"
+  }
+}

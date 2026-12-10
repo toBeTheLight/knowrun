@@ -1,0 +1,180 @@
+# skillwork 设计
+
+迭代时先改这份文档，再改代码。本文记录 **v1 已锁定的约定** 和 **明确不做的事**。实现细节以 `src/` 为准，冲突时先改文档再改实现。
+
+## 要解决什么
+
+多个 Agent Skill 要共用同一份知识和同一套确定性脚本。业界默认 skill **自包含**（[Agent Skills 规范](https://agentskills.io/specification) 没有 skill 依赖 skill），公开仓库也没有「工作区当路径根 + 源码用 Markdown 相对路径 + 仓外知识可软链进来 + 构建改路径」这条完整链路。
+
+skillwork 的答案：**开发时共享，发布时自包含。**
+
+```text
+开发（源码，可跳转）          发布（普通 Agent Skill）
+skills/foo/SKILL.md           dist/foo/SKILL.md
+  ../../knowledge/x.md   →      references/x.md
+  ../../scripts/es.sh    →      scripts/es.sh
+```
+
+外团队只拿 `dist/<skill>/`（或 yaml 指定的 dist），不必装这个工作区，也不必装其它 skill。
+
+## 角色拆分
+
+| 东西 | 是什么 | 不是什么 |
+|------|--------|----------|
+| 场景 skill | 给人触发的作业 | 不互相 load，不当库 |
+| `knowledge/` | 领域事实，一篇一份正文 | 不是独立 skill，不是 npm 包 |
+| `scripts/` | 可执行命令（查 ES、登录） | 不是「基础 skill」依赖链 |
+| skillwork | 工作区工具：发现、依赖图、打包、开发链 | 不是 registry、不是跨 Agent 安装器 |
+
+基础能力默认做成命令，不要做成微 skill。用户会单独喊「帮我查日志」时，可以另做薄入口 skill，内部仍调同一条命令。
+
+## 工作区布局
+
+```text
+skillwork.yaml          # 人改的配置；缺省走默认
+skillwork.lock          # 构建生成；建议提交 git
+knowledge/              # 共享知识（真文件或软链进来）
+scripts/                # 共享脚本
+skills/<name>/SKILL.md  # 源码 skill
+dist/<name>/            # 默认产物，gitignore
+```
+
+- 不设 `src/` 包一层。`dist/` 不参与开发引用。
+- 软链只允许进 `knowledge/`、`scripts/`，不要直接链进某个 skill。
+- 构建 follow 软链，**拷目标文件内容**进产物（产物里不能是指向仓外的软链）。软链断裂则失败。
+- 源仓提交：`knowledge/`、`scripts/`、`skills/`、`skillwork.yaml`、`skillwork.lock`。默认 `dist/` 不进 git。yaml 把某个 skill 的 dist 指到仓外时，由那个仓自己管版本。
+
+## 路径模型
+
+源码路径相对 **当前文件**（真 Markdown），例如 `skills/alarm/SKILL.md` 里写 `../../knowledge/条件配置.md`。编辑器和开发时的 Agent 都能顺着打开。
+
+skillwork 校验：解析后必须落在本工作区 `knowledge/` 或 `scripts/`，或当前 skill 目录内。禁止指到工作区其它位置、其它 skill、工作区外（软链目标在仓外可以，因为入口仍在 `knowledge/` / `scripts/` 下）。
+
+**不要**在源码里写「相对 workspace 根」的 `knowledge/foo.md`：那不是标准 Markdown，会解析到 `skills/<name>/knowledge/`。
+
+开发跑源码，构建只为发出去。同一台机器不要同时加载 `skills/` 和 `dist/`。
+
+## 产物形态
+
+打进 `dist/<skill>/`（或覆盖路径）后：
+
+- 共享知识 → `references/`（摊平，不按业务分子目录，没有 `_shared/`）
+- 共享脚本 → `scripts/`（尽量保持 `scripts/` 下的相对结构，便于 `source ./lib/http.sh`）
+- skill 自己的目录按包拷贝（`SKILL.md`、自有 `references/` / `scripts/` / `assets/`）
+- 路径全部改成包内相对路径
+- **产物不放 lock**，发出去的是普通 Agent Skill
+
+规范里「引用一层」指阅读链（`SKILL.md` 直接指向附件，不要 `A.md → B.md → C.md` 才读到正文），不是禁止文件夹多一层。业务分类留在源库 `knowledge/` 的目录里；进包后摊平。Agent 跟链接走，不逛产物目录。
+
+### 撞名
+
+skill 自有附件文件名优先占住。打进来的共享文件让路：先用 basename，冲突则用源相对路径把 `/` 换成 `-`（`knowledge/ops/规则.md` → `references/ops-规则.md`）。构建改写 `SKILL.md` 以及跟进来的知识文里的路径。脚本同理，但优先保持原相对路径。
+
+## 配置
+
+全部配置只在根目录 `skillwork.yaml`。skill 目录不再放工具配置。
+
+yaml 是 **覆盖项**，没有的键走默认。清单来自扫描 `skills/*/SKILL.md`，不是 yaml 里的 skill 列表。yaml 写了但目录不存在：对该名字执行命令时失败。`skills/` 里多出来未在 yaml 出现的，照常构建，dist 用默认。
+
+```yaml
+# 全部可选
+linkRoot: ~/.agents/skills
+distRoot: dist
+skills:
+  alarm:
+    dist: ../alarm-skill   # 相对工作区根，可出仓
+```
+
+dist 不得落在 `skills/`、`knowledge/`、`scripts/` 内，也不得落在 `linkRoot` 下（开发链源码，发布不要把安装根换成产物）。
+
+## 构建
+
+### 扫什么
+
+从 skill 目录全部文件 + `SKILL.md` 出发，跟踪：
+
+- Markdown 链接（含图片）
+- 围栏代码块里的路径
+- 脚本内部 `source` / `.` / `require` / `import`（不含 `$` / 命令替换）
+- 知识文之间的链接
+
+直到离开 `knowledge/`、`scripts/` 或当前 skill。`http://`、锚点、wiki URL 不跟。其它 skill、工作区其它路径：失败。整文件拷贝，不裁 md。
+
+### 增量
+
+`skillwork build`（不带名字）只重建过期的 skill。`--all` 或指名则强制打。
+
+过期条件（三块都要看）：
+
+1. skill 自己：`skills/<name>/` 下源文件
+2. 引用到的 `knowledge/`、`scripts/`（软链跟到目标再 hash）
+3. 图变了（例如新加一条链接）
+
+skill 之间不互相当依赖。没有 `skillwork.lock` 时等同全量。
+
+hash 与依赖记录只写工作区 **`skillwork.lock`**，不要写进 yaml（yaml 是人改的配置，hash 每次构建都变）。建议提交 lock。
+
+### 分发
+
+工具只负责写出目录。拷贝、进 git、走 `npx skills` / `gh skill`，都不是 skillwork 的事。v1 没有 `publish`，没有 registry。
+
+## 开发链接
+
+`skillwork link` 把 `skills/<name>` 软链到 `linkRoot/<name>`（默认 `~/.agents/skills`）。已存在且不是本工作区这条链：失败，不覆盖。
+
+`unlink` 只删「确实指向本工作区该 skill」的软链。
+
+v1 只链这一处安装根。其它 Agent 目录以后在 yaml 里加，不要默认链一堆。
+
+## v1 命令
+
+| 命令 | 行为 |
+|------|------|
+| `skillwork init [dir]` | 建 yaml、`knowledge/`、`scripts/`、`skills/`、gitignore `dist/` |
+| `skillwork build [--all] [name...]` | 增量或强制构建 |
+| `skillwork link [name...]` | 软链源码到安装根 |
+| `skillwork unlink [name...]` | 只摘自己的链 |
+| `skillwork status` | 链接状态、产物是否在、相对 lock 是否过期 |
+
+不做：`new`、`check`、`publish`、watch 构建。
+
+实现：Node.js ≥ 18，**纯 JS**（`type: module`），不强制 TypeScript。
+
+## 代码地图
+
+| 文件 | 职责 |
+|------|------|
+| `bin/skillwork.js` | CLI 入口 |
+| `src/cli.js` | 子命令分发 |
+| `src/config.js` | 找工作区、读 yaml、扫描 skill、解析 dist |
+| `src/scan.js` | 抽引用、走依赖图 |
+| `src/rewrite.js` | 撞名命名、改写包内路径 |
+| `src/build.js` | 增量判断、拷贝、改写、写 lock |
+| `src/link.js` | link / unlink |
+| `src/init.js` | 初始化工作区 |
+| `src/status.js` | 状态 |
+| `src/lock.js` / `src/hash.js` / `src/fsutil.js` | lock、hash、路径工具 |
+
+## 明确不做（除非改设计）
+
+- skill 依赖 skill；构建时把 knowledge 拷进源码 skill
+- 让别人装整个 dojo / 整仓 skills 才能用一个作业
+- 每个基础能力一个独立 skill / 独立 npm 包
+- 自定义 `{{knowledge:id}}` 占位符（用 Markdown 相对路径）
+- 产物里按业务做二级目录或 `_shared/`
+- 开发时让 Agent 长期对着 `dist/`（源码才是开发对象）
+- 自动 semver / changelog
+- 跨 Agent 默认多根链接
+- 把生成 hash 写进 `skillwork.yaml`
+
+## 以后可以加
+
+- `skillwork new <name>` 建最小 `SKILL.md`
+- `skillwork check` 只校验不写产物
+- `--changed` 之外的 CI 友好输出
+- 更多安装根（`~/.claude/skills` 等）写在 yaml
+- watch 构建（若有人要边开发边预览产物）
+- 脚本依赖更完整的静态分析（`$()`、`python -c` 等仍不跟）
+- 把 CLI 打成单二进制（现在不需要）
+
+改这些之前，先更新本节和对应的锁定段落。

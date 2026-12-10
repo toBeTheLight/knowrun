@@ -1,0 +1,181 @@
+import fs from "node:fs";
+import path from "node:path";
+import {
+  isAnchor,
+  isTextFile,
+  isUrl,
+  pathExists,
+  realpath,
+  stripHash,
+  underDir,
+  walkFiles,
+} from "./fsutil.js";
+import { knowledgeRoot, scriptsRoot, skillSourceDir } from "./config.js";
+
+const MD_LINK = /!?\[(?:[^\]]*)]\(\s*<?([^>\s)]+?)(?:\s+(?:"[^"]*"|'[^']*'))?\s*>?\)/g;
+const FENCE = /```[^\n]*\n([\s\S]*?)```/g;
+const SOURCE = /^\s*(?:source|\.)\s+(?:"([^"]+)"|'([^']+)'|(\S+))/gm;
+const REQUIRE = /require\(\s*['"](\.[^'"]+)['"]\s*\)/g;
+const FROM_IMPORT = /(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]\s*\)?/g;
+
+export function extractRawRefs(content, filePath) {
+  const refs = [];
+  const ext = path.extname(filePath).toLowerCase();
+  const base = path.basename(filePath);
+
+  if (ext === ".md" || ext === ".markdown" || base === "SKILL.md") {
+    let m;
+    const linkRe = new RegExp(MD_LINK.source, "g");
+    while ((m = linkRe.exec(content))) refs.push(m[1]);
+    const fenceRe = new RegExp(FENCE.source, "g");
+    while ((m = fenceRe.exec(content))) refs.push(...pathsFromText(m[1]));
+  }
+
+  if (ext === ".sh" || ext === ".bash" || ext === ".zsh") {
+    let m;
+    const srcRe = new RegExp(SOURCE.source, "gm");
+    while ((m = srcRe.exec(content))) refs.push(m[1] || m[2] || m[3]);
+    refs.push(...pathsFromText(content));
+  }
+
+  if (ext === ".js" || ext === ".mjs" || ext === ".cjs") {
+    let m;
+    const reqRe = new RegExp(REQUIRE.source, "g");
+    while ((m = reqRe.exec(content))) refs.push(m[1]);
+    const fromRe = new RegExp(FROM_IMPORT.source, "g");
+    while ((m = fromRe.exec(content))) refs.push(m[1]);
+  }
+
+  return [...new Set(refs.filter((r) => r && !r.includes("$") && !r.includes("`")))];
+}
+
+function pathsFromText(text) {
+  const out = [];
+  for (const line of text.split(/\r?\n/)) {
+    for (const token of line.split(/\s+/)) {
+      const cleaned = token.replace(/^['"`]+|['"`]+$/g, "");
+      if (!cleaned) continue;
+      if (cleaned.startsWith("-")) continue;
+      if (isUrl(cleaned) || isAnchor(cleaned)) continue;
+      if (!cleaned.includes("/") && !cleaned.startsWith(".")) continue;
+      if (!/^[./]/.test(cleaned) && !cleaned.includes("knowledge/") && !cleaned.includes("scripts/")) {
+        continue;
+      }
+      const cut = cleaned.replace(/[),;]+$/, "");
+      out.push(cut);
+    }
+  }
+  return out;
+}
+
+function classify(realFile, skillReal, knowledgeReal, scriptsReal) {
+  if (underDir(realFile, skillReal)) return "skill";
+  if (knowledgeReal && underDir(realFile, knowledgeReal)) return "knowledge";
+  if (scriptsReal && underDir(realFile, scriptsReal)) return "script";
+  return "outside";
+}
+
+function optionalReal(dir) {
+  if (!pathExists(dir)) return null;
+  try {
+    return realpath(dir);
+  } catch {
+    return dir;
+  }
+}
+
+export function collectGraph(root, skillName) {
+  const skillDir = skillSourceDir(root, skillName);
+  const skillMd = path.join(skillDir, "SKILL.md");
+  if (!pathExists(skillMd)) {
+    throw new Error(`Missing ${path.relative(root, skillMd)}`);
+  }
+
+  const skillReal = realpath(skillDir);
+  const knowledgeReal = optionalReal(knowledgeRoot(root));
+  const scriptsReal = optionalReal(scriptsRoot(root));
+
+  const queue = [];
+  const seen = new Set();
+  const files = [];
+
+  for (const file of walkFiles(skillDir)) queue.push(file);
+  if (!queue.includes(skillMd)) queue.unshift(skillMd);
+
+  while (queue.length) {
+    const file = queue.shift();
+    let real;
+    try {
+      real = realpath(file);
+    } catch {
+      throw new Error(`Broken path: ${file}`);
+    }
+    if (seen.has(real)) continue;
+    seen.add(real);
+
+    const role = classify(real, skillReal, knowledgeReal, scriptsReal);
+    files.push({ source: real, role, from: file });
+
+    if (!isTextFile(real)) continue;
+    const content = fs.readFileSync(real, "utf8");
+    const refs = extractRawRefs(content, real);
+    for (const ref of refs) {
+      enqueueRef(ref, real, root, skillReal, knowledgeReal, scriptsReal, queue);
+    }
+  }
+
+  return files;
+}
+
+function enqueueRef(ref, fromFile, root, skillReal, knowledgeReal, scriptsReal, queue) {
+  if (isUrl(ref) || isAnchor(ref)) return;
+  const stripped = stripHash(ref.split("?")[0]);
+  if (!stripped) return;
+
+  const resolved = path.resolve(path.dirname(fromFile), stripped);
+  if (!pathExists(resolved)) {
+    if (looksLocal(stripped)) {
+      throw new Error(`Missing file referenced from ${fromFile}: ${ref}`);
+    }
+    return;
+  }
+
+  let real;
+  try {
+    real = realpath(resolved);
+  } catch {
+    throw new Error(`Broken symlink referenced from ${fromFile}: ${ref}`);
+  }
+
+  const role = classify(real, skillReal, knowledgeReal, scriptsReal);
+  if (role === "outside") {
+    throw new Error(
+      `Path ${ref} in ${fromFile} resolves outside knowledge/, scripts/, and the skill directory (${real})`,
+    );
+  }
+  queue.push(real);
+}
+
+function looksLocal(ref) {
+  return ref.startsWith("./") || ref.startsWith("../") || ref.includes("/") || ref.endsWith(".md");
+}
+
+export function inputMap(root, files, skillName) {
+  const skillDir = skillSourceDir(root, skillName);
+  const map = {};
+  const add = (abs) => {
+    const rel = path.relative(root, abs).split(path.sep).join("/");
+    map[rel] = abs;
+  };
+  for (const file of walkFiles(skillDir)) {
+    try {
+      add(realpath(file));
+    } catch {
+      add(file);
+    }
+  }
+  for (const f of files) {
+    if (f.role === "knowledge" || f.role === "script") add(f.source);
+  }
+  return map;
+}
