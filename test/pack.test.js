@@ -27,8 +27,22 @@ test("expandPackManifest respects directory entries", () => {
   assert.deepEqual(list, ["SKILL.md", "references/a.md"]);
 });
 
-test("build writes zip from .publishfiles", { skip: !zipOk && "zip CLI missing" }, async () => {
+test("build skips zip by default when pack is not configured", async () => {
   const root = fixtureWorkspace();
+  await buildCommand(["--all"], root);
+  assert.ok(fs.existsSync(path.join(root, "dist", "alarm", "SKILL.md")));
+  assert.equal(fs.existsSync(path.join(root, "dist", "alarm.zip")), false);
+});
+
+test("pack: true writes zip from .publishfiles", { skip: !zipOk && "zip CLI missing" }, async () => {
+  const root = fixtureWorkspace();
+  write(
+    path.join(root, "knowrun.yaml"),
+    `skills:
+  alarm:
+    pack: true
+`,
+  );
   write(
     path.join(root, "skills", "alarm", ".publishfiles"),
     `SKILL.md

@@ -49,7 +49,7 @@ knowrun status
 
 - `build` 默认按依赖增量（skill 自己的文件 + 引用到的 knowledge/scripts）。`--all` 或指名则强制重建。
 - 产物里知识进 `references/`，脚本进 `scripts/`，路径改成包内相对路径。不按业务分子目录。文件名冲突时自动改名并改写引用。
-- 每次 build 默认再打 **`<distDir>.zip`**：`pack.files` 或 skill 内 `.publishfiles` 决定 zip 内容；`pack.prepack` 在产物目录执行（例如编译 dev 脚本进 `scripts/`）。`pack: false` 可跳过。
+- `build` 默认只写产物目录，**不打压缩包**。需要输出 **`<distDir>.zip`** 时在 `knowrun.yaml` 里显式配 `pack: true` 或 `pack: { ... }`：`pack.files` 或 skill 内 `.publishfiles` 决定 zip 内容，`pack.prepack` 在产物目录执行（例如编译 dev 脚本进 `scripts/`）。
 - 每个 skill 可在 `knowrun.yaml` 里指定 `dist`。zip 与目录同路径，不代替远端发布。
 
 ```yaml

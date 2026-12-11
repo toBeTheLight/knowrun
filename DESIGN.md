@@ -125,7 +125,7 @@ skill 之间不互相当依赖。没有 `knowrun.lock` 时等同全量。
 
 ### 发布 zip
 
-每次成功 `build` 默认再打 **`<distDir>.zip`**（与产物目录同级，例如 `dist/alarm.zip`）。需要系统自带 `zip` 命令。
+`build` **默认只写目录，不打压缩包**。只有在 `knowrun.yaml` 里为某个 skill 显式配置 `pack: true` 或 `pack: { ... }`（且未设 `zip: false`）时，才在产物目录同级再打 **`<distDir>.zip`**（例如 `dist/alarm.zip`，需要系统自带 `zip` 命令）。
 
 打包范围（只影响 zip，**不裁剪** `dist/` 目录）按优先级：
 
@@ -137,6 +137,8 @@ skill 之间不互相当依赖。没有 `knowrun.lock` 时等同全量。
 
 ```yaml
 skills:
+  alarm:
+    pack: true                                             # 按 .publishfiles 或整目录打 zip
   page-gen:
     pack:
       prepack: node dev/compile-artifact/scripts/build.js   # 在 dist 根执行，可写 scripts/
@@ -145,8 +147,8 @@ skills:
         - 工作流/
         - dev/compile-artifact/   # 需要在包里保留 dev 源码时显式列出
       zipPath: dist/page-gen.zip
-  pack-only:
-    pack: false
+  no-zip:
+    pack: false                                            # 与缺省相同，跳过 zip
 ```
 
 `prepack` 可为字符串或字符串列表；环境变量 `KNOWRUN_ROOT` / `KNOWRUN_SKILL` / `KNOWRUN_DIST` 指向工作区、skill 名、产物目录。

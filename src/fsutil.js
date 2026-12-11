@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const SKIP_NAMES = new Set([".DS_Store", "Thumbs.db", "node_modules", ".git"]);
+const SKIP_NAMES = new Set([".DS_Store", "Thumbs.db", "node_modules", ".git", "__pycache__"]);
 
 export const TEXT_EXT = new Set([
   ".md",

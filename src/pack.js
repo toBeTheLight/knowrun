@@ -22,9 +22,11 @@ export function readPublishfiles(skillDir) {
 export function resolvePackOptions(root, config, skillName) {
   const skillDir = skillSourceDir(root, skillName);
   const entry = skillEntry(config, skillName);
-  if (entry.pack === false) return { enabled: false };
+  if (entry.pack !== true && (!entry.pack || typeof entry.pack !== "object")) {
+    return { enabled: false };
+  }
 
-  const pack = entry.pack && typeof entry.pack === "object" ? entry.pack : {};
+  const pack = typeof entry.pack === "object" ? entry.pack : {};
   if (pack.zip === false) return { enabled: false };
 
   let files = pack.files ?? pack.include;
