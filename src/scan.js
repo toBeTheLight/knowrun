@@ -22,6 +22,39 @@ const FENCE = /```[^\n]*\n([\s\S]*?)```/g;
 const SOURCE = /^\s*(?:source|\.)\s+(?:"([^"]+)"|'([^']+)'|(\S+))/gm;
 const REQUIRE = /require\(\s*['"](\.[^'"]+)['"]\s*\)/g;
 const FROM_IMPORT = /(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]\s*\)?/g;
+const MODULE_EXTS = [".js", ".mjs", ".cjs", ".json", ".sh", ".py", ".md"];
+
+/** API placeholders and ellipsis paths in docs, not filesystem refs. */
+export function isDocumentationPath(ref) {
+  if (!ref) return true;
+  if (ref.startsWith("...") || ref.includes(".../")) return true;
+  if (/\{[^{}]+\}/.test(ref)) return true;
+  if (/\/xxx\./i.test(ref) || /\/xxx$/i.test(ref)) return true;
+  return false;
+}
+
+function stripInlineCode(text) {
+  return text.replace(/`[^`]*`/g, "");
+}
+
+export function isRelativeFileRef(ref) {
+  if (isDocumentationPath(ref)) return false;
+  return ref.startsWith("./") || ref.startsWith("../");
+}
+
+function underSkillDev(skillDir, file) {
+  const rel = path.relative(skillDir, file);
+  return rel === "dev" || rel.startsWith(`dev${path.sep}`);
+}
+
+export function resolveExistingPath(resolved) {
+  if (pathExists(resolved)) return resolved;
+  for (const ext of MODULE_EXTS) {
+    const candidate = resolved + ext;
+    if (pathExists(candidate)) return candidate;
+  }
+  return resolved;
+}
 
 export function extractRawRefs(content, filePath) {
   const refs = [];
@@ -30,8 +63,9 @@ export function extractRawRefs(content, filePath) {
 
   if (ext === ".md" || ext === ".markdown" || base === "SKILL.md") {
     let m;
+    const mdBody = stripInlineCode(content);
     const linkRe = new RegExp(MD_LINK.source, "g");
-    while ((m = linkRe.exec(content))) refs.push(m[1]);
+    while ((m = linkRe.exec(mdBody))) refs.push(m[1]);
     const fenceRe = new RegExp(FENCE.source, "g");
     while ((m = fenceRe.exec(content))) refs.push(...pathsFromText(m[1]));
   }
@@ -62,10 +96,8 @@ function pathsFromText(text) {
       if (!cleaned) continue;
       if (cleaned.startsWith("-")) continue;
       if (isUrl(cleaned) || isAnchor(cleaned)) continue;
-      if (!cleaned.includes("/") && !cleaned.startsWith(".")) continue;
-      if (!/^[./]/.test(cleaned) && !cleaned.includes("knowledge/") && !cleaned.includes("scripts/")) {
-        continue;
-      }
+      if (cleaned === "/" || /^\/+$/.test(cleaned)) continue;
+      if (!isRelativeFileRef(cleaned)) continue;
       const cut = cleaned.replace(/[),;]+$/, "");
       out.push(cut);
     }
@@ -108,11 +140,15 @@ export function collectGraph(root, skillName) {
   const seen = new Set();
   const files = [];
 
-  for (const file of walkFiles(skillDir)) queue.push(file);
+  for (const file of walkFiles(skillDir)) {
+    if (underSkillDev(skillDir, file)) continue;
+    queue.push(file);
+  }
   if (!queue.includes(skillMd)) queue.unshift(skillMd);
 
   while (queue.length) {
     const file = queue.shift();
+    if (underSkillDev(skillDir, file)) continue;
     let real;
     try {
       real = realpath(file);
@@ -141,7 +177,7 @@ function enqueueRef(ref, fromFile, root, skillReal, workspaceReal, scriptsReal, 
   const stripped = stripHash(ref.split("?")[0]);
   if (!stripped) return;
 
-  const resolved = path.resolve(path.dirname(fromFile), stripped);
+  const resolved = resolveExistingPath(path.resolve(path.dirname(fromFile), stripped));
   if (!pathExists(resolved)) {
     if (looksLocal(stripped)) {
       throw new Error(`Missing file referenced from ${fromFile}: ${ref}`);
@@ -166,7 +202,17 @@ function enqueueRef(ref, fromFile, root, skillReal, workspaceReal, scriptsReal, 
 }
 
 function looksLocal(ref) {
-  return ref.startsWith("./") || ref.startsWith("../") || ref.includes("/") || ref.endsWith(".md");
+  if (isDocumentationPath(ref)) return false;
+  if (ref.startsWith("./") || ref.startsWith("../")) {
+    const base = path.posix.basename(ref.split("?")[0]);
+    if (!path.posix.extname(base) && !base.includes(".")) {
+      const rel = ref.replace(/^\.\//, "");
+      if (!rel.startsWith("../") && !rel.includes("/")) return false;
+    }
+    return true;
+  }
+  if (!ref.includes("/") && /\.(md|markdown|sh|js|mjs|cjs|py|json)$/i.test(ref)) return true;
+  return false;
 }
 
 export function inputMap(root, files, skillName) {

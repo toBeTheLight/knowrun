@@ -70,6 +70,12 @@ export function skillDistDir(root, config, name) {
   return path.resolve(root, config.distRoot, name);
 }
 
+/** Default: sibling file `<distDir>.zip`. */
+export function skillZipPath(root, config, name) {
+  const dest = skillDistDir(root, config, name);
+  return `${dest}.zip`;
+}
+
 export const RESERVED_DIR_NAMES = new Set(["skills", "dist", ".git", "node_modules", ".agents"]);
 export const RESERVED_ROOT_FILES = new Set([
   "knowrun.yaml",

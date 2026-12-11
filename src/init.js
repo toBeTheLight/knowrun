@@ -10,6 +10,14 @@ const YAML = `# knowrun workspace
 #   example-skill:
 #     dist: dist/example-skill
 #     link: false   # optional; skip bulk knowrun link
+#     pack:
+#       prepack: node dev/tool/scripts/build.js
+#       files:           # zip contents; default: skill .publishfiles, else whole dist
+#         - SKILL.md
+#         - 工作流/
+#         - dev/compile-artifact/
+#       zipPath: dist/example-skill.zip
+#     pack: false       # skip zip
 #
 # Knowledge folders are not reserved. Put docs anywhere in this workspace
 # (知识库/, docs/, knowledge/, …) and reference them with relative paths.

@@ -23,6 +23,7 @@ import {
   underDir,
   walkFiles,
 } from "./fsutil.js";
+import { packSkillDist } from "./pack.js";
 
 
 export function planInputs(root, skillName) {
@@ -144,9 +145,14 @@ export async function buildCommand(args, cwd = process.cwd()) {
       continue;
     }
     writeSkillPackage(root, name, files, dest);
+    const zipPath = packSkillDist(root, config, name, dest);
     lock.skills[name] = { dist: distRel, files: hashes };
     built.push(name);
-    console.log(`built ${name} -> ${distRel}`);
+    if (zipPath) {
+      console.log(`built ${name} -> ${distRel} (+ ${posixRel(root, zipPath)})`);
+    } else {
+      console.log(`built ${name} -> ${distRel}`);
+    }
   }
 
   saveLock(root, lock);

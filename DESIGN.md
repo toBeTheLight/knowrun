@@ -102,6 +102,15 @@ dist 不得落在 `skills/`、`scripts/` 内，也不得落在 `linkRoot` 下（
 
 直到离开工作区、进保留路径、或进其它 skill。`http://`、锚点、wiki URL 不跟。整文件拷贝，不裁 md。
 
+扫依赖时的误报过滤（仍只跟 `./`、`../` 真链）：
+
+- 代码块里的 `Jenkins / ZFlow`、`.../{n}/consoleText`、无 `./` 的 `scripts/foo` 说明文字
+- 行内反引号里的示意链接；`xxx` 占位路径
+- `skills/<name>/dev/` 不参与依赖图（发布白名单通常也不含 `dev/`）
+- `require('./mod')` 会按 Node 习惯尝试 `.js` 等后缀
+
+路径改写：若解析前后仍指向**同一文件**（例如 `./foo.mjs` 与 `foo.mjs`），**不替换**，避免误伤 ESM/CJS 的 `./` 引用。
+
 ### 增量
 
 `knowrun build`（不带名字）只重建过期的 skill。`--all` 或指名则强制打。
@@ -113,6 +122,34 @@ dist 不得落在 `skills/`、`scripts/` 内，也不得落在 `linkRoot` 下（
 3. 图变了（例如新加一条链接）
 
 skill 之间不互相当依赖。没有 `knowrun.lock` 时等同全量。
+
+### 发布 zip
+
+每次成功 `build` 默认再打 **`<distDir>.zip`**（与产物目录同级，例如 `dist/alarm.zip`）。需要系统自带 `zip` 命令。
+
+打包范围（只影响 zip，**不裁剪** `dist/` 目录）按优先级：
+
+1. `knowrun.yaml` 里 `skills.<name>.pack.files` / `include`
+2. 否则读源码 `skills/<name>/.publishfiles`（一行一条，文件或目录）
+3. 都没有则 zip 整个 dist 树
+
+可选配置：
+
+```yaml
+skills:
+  page-gen:
+    pack:
+      prepack: node dev/compile-artifact/scripts/build.js   # 在 dist 根执行，可写 scripts/
+      files:
+        - SKILL.md
+        - 工作流/
+        - dev/compile-artifact/   # 需要在包里保留 dev 源码时显式列出
+      zipPath: dist/page-gen.zip
+  pack-only:
+    pack: false
+```
+
+`prepack` 可为字符串或字符串列表；环境变量 `KNOWRUN_ROOT` / `KNOWRUN_SKILL` / `KNOWRUN_DIST` 指向工作区、skill 名、产物目录。
 
 hash 与依赖记录只写工作区 **`knowrun.lock`**，不要写进 yaml（yaml 是人改的配置，hash 每次构建都变）。建议提交 lock。
 

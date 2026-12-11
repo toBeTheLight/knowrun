@@ -30,6 +30,24 @@ export function relativeFrom(fromFile, toFile) {
   return rel;
 }
 
+/** True when two refs from the same source file resolve to the same path on disk. */
+export function sameResolvedRef(sourceFile, refA, refB) {
+  const norm = (r) => stripHash(String(r).split("?")[0]);
+  const a = norm(refA);
+  const b = norm(refB);
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const dir = path.dirname(sourceFile);
+  const absA = path.resolve(dir, a);
+  const absB = path.resolve(dir, b);
+  if (absA === absB) return true;
+  try {
+    return fs.realpathSync(absA) === fs.realpathSync(absB);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * sourceAbs -> destAbs (inside the skill package)
  */
@@ -47,7 +65,9 @@ export function rewriteContent(content, sourceFile, sourceToDest) {
     const fromDest = findDest(path.resolve(sourceFile), sourceToDest);
     if (!fromDest) continue;
     const next = relativeFrom(fromDest, dest);
-    replacements.push({ from: stripped, to: next + hash });
+    const toRef = next + hash;
+    if (stripped === toRef || sameResolvedRef(sourceFile, stripped, next)) continue;
+    replacements.push({ from: stripped, to: toRef });
   }
   replacements.sort((a, b) => b.from.length - a.from.length);
   let out = content;

@@ -84,6 +84,44 @@ See [outside](../../../escape.md).
   await assert.rejects(() => buildCommand(["--all"], root), /outside the workspace/);
 });
 
+test("build ignores slash tokens in fenced prose", async () => {
+  const root = fixtureWorkspace();
+  write(
+    path.join(root, "skills", "alarm", "SKILL.md"),
+    `---
+name: alarm
+description: prose slash
+---
+
+\`\`\`text
+Jenkins / ZFlow probe once
+\`\`\`
+`,
+  );
+  await buildCommand(["--all"], root);
+});
+
+test("build keeps ./ prefix on same-directory ESM imports", async () => {
+  const root = fixtureWorkspace();
+  write(path.join(root, "skills", "alarm", "dev", "lib.mjs"), "export const x = 1;\n");
+  write(
+    path.join(root, "skills", "alarm", "dev", "run.test.mjs"),
+    `import { x } from './lib.mjs';\nif (x !== 1) throw new Error('bad');\n`,
+  );
+  write(
+    path.join(root, "skills", "alarm", "SKILL.md"),
+    `---
+name: alarm
+description: esm import
+---
+# alarm
+`,
+  );
+  await buildCommand(["--all"], root);
+  const built = fs.readFileSync(path.join(root, "dist", "alarm", "dev", "run.test.mjs"), "utf8");
+  assert.match(built, /from ['"]\.\/lib\.mjs['"]/);
+});
+
 test("build does not bundle workspace AGENTS.md", async () => {
   const root = fixtureWorkspace();
   write(path.join(root, "AGENTS.md"), "# project agents\n");

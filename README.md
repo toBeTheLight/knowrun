@@ -49,7 +49,8 @@ knowrun status
 
 - `build` 默认按依赖增量（skill 自己的文件 + 引用到的 knowledge/scripts）。`--all` 或指名则强制重建。
 - 产物里知识进 `references/`，脚本进 `scripts/`，路径改成包内相对路径。不按业务分子目录。文件名冲突时自动改名并改写引用。
-- 每个 skill 可在 `knowrun.yaml` 里指定 `dist`。工具只写出目录，不负责发布。
+- 每次 build 默认再打 **`<distDir>.zip`**：`pack.files` 或 skill 内 `.publishfiles` 决定 zip 内容；`pack.prepack` 在产物目录执行（例如编译 dev 脚本进 `scripts/`）。`pack: false` 可跳过。
+- 每个 skill 可在 `knowrun.yaml` 里指定 `dist`。zip 与目录同路径，不代替远端发布。
 
 ```yaml
 # knowrun.yaml — 没有的键走默认
@@ -60,6 +61,13 @@ skills:
     dist: ../alarm-skill
   pack-only:
     link: false
+  page-gen:
+    pack:
+      prepack: node dev/compile-artifact/scripts/build.js
+      files:
+        - SKILL.md
+        - 工作流/
+        - dev/compile-artifact/
 ```
 
 清单来自扫描 `skills/*/SKILL.md`，yaml 只放覆盖项。
