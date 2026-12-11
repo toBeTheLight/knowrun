@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathExists } from "./fsutil.js";
 
-const YAML = `# skillwork workspace
+const YAML = `# knowrun workspace
 # Omitted keys use defaults.
 # linkRoot: ~/.agents/skills
 # distRoot: dist
@@ -17,9 +17,9 @@ const GITIGNORE = `dist/
 
 export function initWorkspace(dir = process.cwd()) {
   const root = path.resolve(dir);
-  const yamlPath = path.join(root, "skillwork.yaml");
+  const yamlPath = path.join(root, "knowrun.yaml");
   if (pathExists(yamlPath)) {
-    throw new Error(`Already a skillwork workspace: ${yamlPath}`);
+    throw new Error(`Already a knowrun workspace: ${yamlPath}`);
   }
 
   fs.mkdirSync(root, { recursive: true });

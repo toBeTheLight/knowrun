@@ -11,7 +11,7 @@ export function defaultLinkRoot() {
 export function findWorkspace(start = process.cwd()) {
   let dir = path.resolve(start);
   while (true) {
-    if (pathExists(path.join(dir, "skillwork.yaml"))) return dir;
+    if (pathExists(path.join(dir, "knowrun.yaml"))) return dir;
     const parent = path.dirname(dir);
     if (parent === dir) return null;
     dir = parent;
@@ -21,12 +21,12 @@ export function findWorkspace(start = process.cwd()) {
 export function loadWorkspace(start = process.cwd()) {
   const root = findWorkspace(start);
   if (!root) {
-    throw new Error("No skillwork.yaml found. Run `skillwork init` or cd into a workspace.");
+    throw new Error("No knowrun.yaml found. Run `knowrun init` or cd into a workspace.");
   }
-  const raw = fs.readFileSync(path.join(root, "skillwork.yaml"), "utf8");
+  const raw = fs.readFileSync(path.join(root, "knowrun.yaml"), "utf8");
   const parsed = raw.trim() ? yaml.load(raw) || {} : {};
   if (parsed && typeof parsed !== "object") {
-    throw new Error("skillwork.yaml must be a mapping");
+    throw new Error("knowrun.yaml must be a mapping");
   }
   const config = {
     linkRoot: path.resolve(expandHome(parsed.linkRoot || defaultLinkRoot())),

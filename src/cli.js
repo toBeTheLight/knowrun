@@ -3,18 +3,18 @@ import { buildCommand } from "./build.js";
 import { linkCommand, unlinkCommand } from "./link.js";
 import { statusCommand } from "./status.js";
 
-const HELP = `skillwork — workspace CLI for Agent Skills
+const HELP = `knowrun — a knowledge workspace that skills can run
 
 Usage:
-  skillwork init [dir]
-  skillwork build [--all] [name...]
-  skillwork link [name...]
-  skillwork unlink [name...]
-  skillwork status
+  knowrun init [dir]
+  knowrun build [--all] [name...]
+  knowrun link [name...]
+  knowrun unlink [name...]
+  knowrun status
 
-Develop against source (skills/<name>). build writes a self-contained
-package to dist/<name> (or the per-skill dist in skillwork.yaml).
-link symlinks source skills into ~/.agents/skills.
+The workspace is a knowledge base (knowledge/ + scripts/).
+Skills reference it; build bundles each skill so that knowledge can run.
+Develop against source (skills/<name>). link points ~/.agents/skills at source.
 `;
 
 export async function main(argv) {

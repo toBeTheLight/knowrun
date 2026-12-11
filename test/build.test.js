@@ -23,7 +23,7 @@ test("build copies shared files and rewrites paths", async () => {
   assert.ok(fs.existsSync(path.join(root, "dist", "alarm", "references", "local.md")));
   assert.ok(fs.existsSync(path.join(root, "dist", "alarm", "scripts", "es-query.sh")));
   assert.ok(fs.existsSync(path.join(root, "dist", "alarm", "scripts", "lib", "http.sh")));
-  assert.ok(fs.existsSync(path.join(root, "skillwork.lock")));
+  assert.ok(fs.existsSync(path.join(root, "knowrun.lock")));
 });
 
 test("build is incremental until inputs change", async () => {

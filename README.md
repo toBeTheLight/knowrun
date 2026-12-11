@@ -1,8 +1,8 @@
-# skillwork
+# knowrun
 
-Workspace CLI for Agent Skills. Share knowledge and scripts while developing; bundle each skill into a self-contained package.
+A knowledge workspace that Agent Skills can run.
 
-在一个工作区里开发 Agent Skill：知识与脚本开发时共享，发布时打成符合 [Agent Skills](https://agentskills.io/specification) 的自包含目录。
+一座知识库；用 skill 让这些知识动起来。开发时知识和脚本共享，发布时每个 skill 打成符合 [Agent Skills](https://agentskills.io/specification) 的自包含目录。
 
 约定与取舍见 [DESIGN.md](./DESIGN.md)。迭代先改设计再改代码。
 
@@ -11,7 +11,7 @@ Workspace CLI for Agent Skills. Share knowledge and scripts while developing; bu
 ```bash
 npm install -g .
 # or from the repo
-node bin/skillwork.js --help
+node bin/knowrun.js --help
 ```
 
 Requires Node.js 18+.
@@ -19,8 +19,8 @@ Requires Node.js 18+.
 ## Workspace
 
 ```text
-skillwork.yaml          # 配置（缺省走默认）
-skillwork.lock          # 构建生成，建议提交
+knowrun.yaml            # 配置（缺省走默认）
+knowrun.lock            # 构建生成，建议提交
 knowledge/              # 共享知识（可为软链）
 scripts/                # 共享脚本
 skills/
@@ -36,24 +36,24 @@ dist/                   # 默认产物，不进 git
     ../../scripts/es-query.sh --app demo --env prod
 ```
 
-开发时 Agent 跑源码。`skillwork link` 把 `skills/<name>` 软链到 `~/.agents/skills`。
+开发时 Agent 跑源码。`knowrun link` 把 `skills/<name>` 软链到 `~/.agents/skills`。
 
 ## Commands
 
 ```bash
-skillwork init [dir]
-skillwork build [--all] [name...]
-skillwork link [name...]
-skillwork unlink [name...]
-skillwork status
+knowrun init [dir]
+knowrun build [--all] [name...]
+knowrun link [name...]
+knowrun unlink [name...]
+knowrun status
 ```
 
 - `build` 默认按依赖增量（skill 自己的文件 + 引用到的 knowledge/scripts）。`--all` 或指名则强制重建。
 - 产物里知识进 `references/`，脚本进 `scripts/`，路径改成包内相对路径。不按业务分子目录。文件名冲突时自动改名并改写引用。
-- 每个 skill 可在 `skillwork.yaml` 里指定 `dist`。工具只写出目录，不负责发布。
+- 每个 skill 可在 `knowrun.yaml` 里指定 `dist`。工具只写出目录，不负责发布。
 
 ```yaml
-# skillwork.yaml — 没有的键走默认
+# knowrun.yaml — 没有的键走默认
 # linkRoot: ~/.agents/skills
 # distRoot: dist
 skills:
@@ -74,4 +74,4 @@ skills:
 
 `http://`、wiki、其它 skill 不打进包。解析后落在 `knowledge/`、`scripts/`、当前 skill 以外则失败。整文件拷贝。
 
-skill 自己的目录按包拷贝；工作区共享文件按图收集后合并进产物。产物里不放 lock；增量记录只在工作区 `skillwork.lock`。
+skill 自己的目录按包拷贝；工作区共享文件按图收集后合并进产物。产物里不放 lock；增量记录只在工作区 `knowrun.lock`。

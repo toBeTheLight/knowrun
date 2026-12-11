@@ -3,7 +3,7 @@ import path from "node:path";
 import { pathExists } from "./fsutil.js";
 
 export function lockFile(root) {
-  return path.join(root, "skillwork.lock");
+  return path.join(root, "knowrun.lock");
 }
 
 export function loadLock(root) {

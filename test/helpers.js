@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { initWorkspace } from "../src/init.js";
 
-export function tmpDir(prefix = "skillwork-") {
+export function tmpDir(prefix = "knowrun-") {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 }
 

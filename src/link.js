@@ -41,7 +41,7 @@ export function linkSkill(linkRoot, name, sourceDir) {
         `${dest} is already a symlink to ${readLinkTarget(dest)}, not ${target}. Refusing to overwrite.`,
       );
     }
-    throw new Error(`${dest} already exists and is not a skillwork link. Refusing to overwrite.`);
+    throw new Error(`${dest} already exists and is not a knowrun link. Refusing to overwrite.`);
   }
 
   fs.symlinkSync(target, dest);

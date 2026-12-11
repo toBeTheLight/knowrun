@@ -1,10 +1,10 @@
 {
-  "name": "skillwork",
+  "name": "knowrun",
   "version": "0.1.0",
-  "description": "Workspace CLI for Agent Skills. Share knowledge and scripts while developing; bundle each skill into a self-contained package.",
+  "description": "A knowledge workspace that Agent Skills can run. Share knowledge and scripts; bundle each skill into a self-contained package.",
   "type": "module",
   "bin": {
-    "skillwork": "./bin/skillwork.js"
+    "knowrun": "./bin/knowrun.js"
   },
   "files": [
     "bin",
@@ -12,7 +12,7 @@
   ],
   "scripts": {
     "test": "node --test test/*.test.js",
-    "skillwork": "node bin/skillwork.js"
+    "knowrun": "node bin/knowrun.js"
   },
   "engines": {
     "node": ">=18"
@@ -20,13 +20,14 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/toBeTheLight/skillwork.git"
+    "url": "git+https://github.com/toBeTheLight/knowrun.git"
   },
   "bugs": {
-    "url": "https://github.com/toBeTheLight/skillwork/issues"
+    "url": "https://github.com/toBeTheLight/knowrun/issues"
   },
-  "homepage": "https://github.com/toBeTheLight/skillwork#readme",
+  "homepage": "https://github.com/toBeTheLight/knowrun#readme",
   "keywords": [
+    "knowledge",
     "agent-skills",
     "cli",
     "workspace"

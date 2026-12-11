@@ -1,12 +1,14 @@
-# skillwork 设计
+# knowrun 设计
 
 迭代时先改这份文档，再改代码。本文记录 **v1 已锁定的约定** 和 **明确不做的事**。实现细节以 `src/` 为准，冲突时先改文档再改实现。
 
 ## 要解决什么
 
-多个 Agent Skill 要共用同一份知识和同一套确定性脚本。业界默认 skill **自包含**（[Agent Skills 规范](https://agentskills.io/specification) 没有 skill 依赖 skill），公开仓库也没有「工作区当路径根 + 源码用 Markdown 相对路径 + 仓外知识可软链进来 + 构建改路径」这条完整链路。
+knowrun 是一座 **知识库**；skill 是让这些知识被 Agent **跑起来** 的方式，不是货架上的主商品。
 
-skillwork 的答案：**开发时共享，发布时自包含。**
+多个作业要共用同一份知识和同一套确定性脚本。业界默认 skill **自包含**（[Agent Skills 规范](https://agentskills.io/specification) 没有 skill 依赖 skill），公开仓库也没有「工作区当路径根 + 源码用 Markdown 相对路径 + 仓外知识可软链进来 + 构建改路径」这条完整链路。
+
+做法：**知识开发时共享，发布时打进 skill，让知识能跑。**
 
 ```text
 开发（源码，可跳转）          发布（普通 Agent Skill）
@@ -24,15 +26,15 @@ skills/foo/SKILL.md           dist/foo/SKILL.md
 | 场景 skill | 给人触发的作业 | 不互相 load，不当库 |
 | `knowledge/` | 领域事实，一篇一份正文 | 不是独立 skill，不是 npm 包 |
 | `scripts/` | 可执行命令（查 ES、登录） | 不是「基础 skill」依赖链 |
-| skillwork | 工作区工具：发现、依赖图、打包、开发链 | 不是 registry、不是跨 Agent 安装器 |
+| knowrun | 知识工作区：发现、依赖图、把知识打进 skill、开发链 | 不是 registry、不是跨 Agent 安装器、不是又一个 skill 包管理器 |
 
 基础能力默认做成命令，不要做成微 skill。用户会单独喊「帮我查日志」时，可以另做薄入口 skill，内部仍调同一条命令。
 
 ## 工作区布局
 
 ```text
-skillwork.yaml          # 人改的配置；缺省走默认
-skillwork.lock          # 构建生成；建议提交 git
+knowrun.yaml          # 人改的配置；缺省走默认
+knowrun.lock          # 构建生成；建议提交 git
 knowledge/              # 共享知识（真文件或软链进来）
 scripts/                # 共享脚本
 skills/<name>/SKILL.md  # 源码 skill
@@ -42,13 +44,13 @@ dist/<name>/            # 默认产物，gitignore
 - 不设 `src/` 包一层。`dist/` 不参与开发引用。
 - 软链只允许进 `knowledge/`、`scripts/`，不要直接链进某个 skill。
 - 构建 follow 软链，**拷目标文件内容**进产物（产物里不能是指向仓外的软链）。软链断裂则失败。
-- 源仓提交：`knowledge/`、`scripts/`、`skills/`、`skillwork.yaml`、`skillwork.lock`。默认 `dist/` 不进 git。yaml 把某个 skill 的 dist 指到仓外时，由那个仓自己管版本。
+- 源仓提交：`knowledge/`、`scripts/`、`skills/`、`knowrun.yaml`、`knowrun.lock`。默认 `dist/` 不进 git。yaml 把某个 skill 的 dist 指到仓外时，由那个仓自己管版本。
 
 ## 路径模型
 
 源码路径相对 **当前文件**（真 Markdown），例如 `skills/alarm/SKILL.md` 里写 `../../knowledge/条件配置.md`。编辑器和开发时的 Agent 都能顺着打开。
 
-skillwork 校验：解析后必须落在本工作区 `knowledge/` 或 `scripts/`，或当前 skill 目录内。禁止指到工作区其它位置、其它 skill、工作区外（软链目标在仓外可以，因为入口仍在 `knowledge/` / `scripts/` 下）。
+knowrun 校验：解析后必须落在本工作区 `knowledge/` 或 `scripts/`，或当前 skill 目录内。禁止指到工作区其它位置、其它 skill、工作区外（软链目标在仓外可以，因为入口仍在 `knowledge/` / `scripts/` 下）。
 
 **不要**在源码里写「相对 workspace 根」的 `knowledge/foo.md`：那不是标准 Markdown，会解析到 `skills/<name>/knowledge/`。
 
@@ -72,7 +74,7 @@ skill 自有附件文件名优先占住。打进来的共享文件让路：先�
 
 ## 配置
 
-全部配置只在根目录 `skillwork.yaml`。skill 目录不再放工具配置。
+全部配置只在根目录 `knowrun.yaml`。skill 目录不再放工具配置。
 
 yaml 是 **覆盖项**，没有的键走默认。清单来自扫描 `skills/*/SKILL.md`，不是 yaml 里的 skill 列表。yaml 写了但目录不存在：对该名字执行命令时失败。`skills/` 里多出来未在 yaml 出现的，照常构建，dist 用默认。
 
@@ -102,7 +104,7 @@ dist 不得落在 `skills/`、`knowledge/`、`scripts/` 内，也不得落在 `l
 
 ### 增量
 
-`skillwork build`（不带名字）只重建过期的 skill。`--all` 或指名则强制打。
+`knowrun build`（不带名字）只重建过期的 skill。`--all` 或指名则强制打。
 
 过期条件（三块都要看）：
 
@@ -110,17 +112,17 @@ dist 不得落在 `skills/`、`knowledge/`、`scripts/` 内，也不得落在 `l
 2. 引用到的 `knowledge/`、`scripts/`（软链跟到目标再 hash）
 3. 图变了（例如新加一条链接）
 
-skill 之间不互相当依赖。没有 `skillwork.lock` 时等同全量。
+skill 之间不互相当依赖。没有 `knowrun.lock` 时等同全量。
 
-hash 与依赖记录只写工作区 **`skillwork.lock`**，不要写进 yaml（yaml 是人改的配置，hash 每次构建都变）。建议提交 lock。
+hash 与依赖记录只写工作区 **`knowrun.lock`**，不要写进 yaml（yaml 是人改的配置，hash 每次构建都变）。建议提交 lock。
 
 ### 分发
 
-工具只负责写出目录。拷贝、进 git、走 `npx skills` / `gh skill`，都不是 skillwork 的事。v1 没有 `publish`，没有 registry。
+工具只负责写出目录。拷贝、进 git、走 `npx skills` / `gh skill`，都不是 knowrun 的事。v1 没有 `publish`，没有 registry。
 
 ## 开发链接
 
-`skillwork link` 把 `skills/<name>` 软链到 `linkRoot/<name>`（默认 `~/.agents/skills`）。已存在且不是本工作区这条链：失败，不覆盖。
+`knowrun link` 把 `skills/<name>` 软链到 `linkRoot/<name>`（默认 `~/.agents/skills`）。已存在且不是本工作区这条链：失败，不覆盖。
 
 `unlink` 只删「确实指向本工作区该 skill」的软链。
 
@@ -130,11 +132,11 @@ v1 只链这一处安装根。其它 Agent 目录以后在 yaml 里加，不要�
 
 | 命令 | 行为 |
 |------|------|
-| `skillwork init [dir]` | 建 yaml、`knowledge/`、`scripts/`、`skills/`、gitignore `dist/` |
-| `skillwork build [--all] [name...]` | 增量或强制构建 |
-| `skillwork link [name...]` | 软链源码到安装根 |
-| `skillwork unlink [name...]` | 只摘自己的链 |
-| `skillwork status` | 链接状态、产物是否在、相对 lock 是否过期 |
+| `knowrun init [dir]` | 建 yaml、`knowledge/`、`scripts/`、`skills/`、gitignore `dist/` |
+| `knowrun build [--all] [name...]` | 增量或强制构建 |
+| `knowrun link [name...]` | 软链源码到安装根 |
+| `knowrun unlink [name...]` | 只摘自己的链 |
+| `knowrun status` | 链接状态、产物是否在、相对 lock 是否过期 |
 
 不做：`new`、`check`、`publish`、watch 构建。
 
@@ -144,7 +146,7 @@ v1 只链这一处安装根。其它 Agent 目录以后在 yaml 里加，不要�
 
 | 文件 | 职责 |
 |------|------|
-| `bin/skillwork.js` | CLI 入口 |
+| `bin/knowrun.js` | CLI 入口 |
 | `src/cli.js` | 子命令分发 |
 | `src/config.js` | 找工作区、读 yaml、扫描 skill、解析 dist |
 | `src/scan.js` | 抽引用、走依赖图 |
@@ -165,12 +167,12 @@ v1 只链这一处安装根。其它 Agent 目录以后在 yaml 里加，不要�
 - 开发时让 Agent 长期对着 `dist/`（源码才是开发对象）
 - 自动 semver / changelog
 - 跨 Agent 默认多根链接
-- 把生成 hash 写进 `skillwork.yaml`
+- 把生成 hash 写进 `knowrun.yaml`
 
 ## 以后可以加
 
-- `skillwork new <name>` 建最小 `SKILL.md`
-- `skillwork check` 只校验不写产物
+- `knowrun new <name>` 建最小 `SKILL.md`
+- `knowrun check` 只校验不写产物
 - `--changed` 之外的 CI 友好输出
 - 更多安装根（`~/.claude/skills` 等）写在 yaml
 - watch 构建（若有人要边开发边预览产物）

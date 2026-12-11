@@ -7,8 +7,8 @@ import { fixtureWorkspace, tmpDir, write } from "./helpers.js";
 
 test("link creates a symlink and refuses to overwrite files", async () => {
   const root = fixtureWorkspace();
-  const linkRoot = tmpDir("skillwork-link-");
-  write(path.join(root, "skillwork.yaml"), `linkRoot: ${linkRoot}\n`);
+  const linkRoot = tmpDir("knowrun-link-");
+  write(path.join(root, "knowrun.yaml"), `linkRoot: ${linkRoot}\n`);
 
   const first = await linkCommand([], root);
   assert.equal(first[0].action, "linked");
@@ -26,8 +26,8 @@ test("link creates a symlink and refuses to overwrite files", async () => {
 
 test("unlink only removes our symlink", async () => {
   const root = fixtureWorkspace();
-  const linkRoot = tmpDir("skillwork-link-");
-  write(path.join(root, "skillwork.yaml"), `linkRoot: ${linkRoot}\n`);
+  const linkRoot = tmpDir("knowrun-link-");
+  write(path.join(root, "knowrun.yaml"), `linkRoot: ${linkRoot}\n`);
   await linkCommand(["alarm"], root);
   const result = await unlinkCommand(["alarm"], root);
   assert.equal(result[0].action, "unlinked");

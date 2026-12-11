@@ -8,7 +8,7 @@ import { tmpDir } from "./helpers.js";
 test("init creates workspace files", () => {
   const root = tmpDir();
   initWorkspace(root);
-  assert.ok(fs.existsSync(path.join(root, "skillwork.yaml")));
+  assert.ok(fs.existsSync(path.join(root, "knowrun.yaml")));
   assert.ok(fs.existsSync(path.join(root, "knowledge")));
   assert.ok(fs.existsSync(path.join(root, "scripts")));
   assert.ok(fs.existsSync(path.join(root, "skills")));
@@ -19,5 +19,5 @@ test("init creates workspace files", () => {
 test("init refuses to run twice", () => {
   const root = tmpDir();
   initWorkspace(root);
-  assert.throws(() => initWorkspace(root), /Already a skillwork workspace/);
+  assert.throws(() => initWorkspace(root), /Already a knowrun workspace/);
 });
