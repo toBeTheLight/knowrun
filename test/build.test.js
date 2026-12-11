@@ -43,24 +43,58 @@ test("build renames colliding knowledge files", async () => {
   write(path.join(root, "skills", "alarm", "references", "rules.md"), "# skill-owned rules\n");
   await buildCommand(["--all"], root);
   assert.ok(fs.existsSync(path.join(root, "dist", "alarm", "references", "rules.md")));
-  assert.ok(fs.existsSync(path.join(root, "dist", "alarm", "references", "ops-rules.md")));
+  assert.ok(fs.existsSync(path.join(root, "dist", "alarm", "references", "knowledge-ops-rules.md")));
   const owned = fs.readFileSync(path.join(root, "dist", "alarm", "references", "rules.md"), "utf8");
   assert.match(owned, /skill-owned/);
   const conditions = fs.readFileSync(path.join(root, "dist", "alarm", "references", "conditions.md"), "utf8");
-  assert.match(conditions, /ops-rules\.md/);
+  assert.match(conditions, /knowledge-ops-rules\.md/);
 });
 
-test("build fails on path outside knowledge/scripts/skill", async () => {
+test("build follows knowledge in a custom folder name", async () => {
   const root = fixtureWorkspace();
-  write(path.join(root, "outside.md"), "nope\n");
+  write(path.join(root, "知识库", "mofang", "note.md"), "# note\n");
+  write(
+    path.join(root, "skills", "alarm", "SKILL.md"),
+    `---
+name: alarm
+description: custom knowledge folder
+---
+Read [note](../../知识库/mofang/note.md).
+`,
+  );
+  await buildCommand(["--all"], root);
+  assert.ok(fs.existsSync(path.join(root, "dist", "alarm", "references", "note.md")));
+  const skillMd = fs.readFileSync(path.join(root, "dist", "alarm", "SKILL.md"), "utf8");
+  assert.match(skillMd, /references\/note\.md/);
+});
+
+test("build fails on path outside the workspace", async () => {
+  const root = fixtureWorkspace();
+  const escape = path.join(path.dirname(root), "escape.md");
+  write(escape, "nope\n");
   write(
     path.join(root, "skills", "alarm", "SKILL.md"),
     `---
 name: alarm
 description: bad link
 ---
-See [outside](../../outside.md).
+See [outside](../../../escape.md).
 `,
   );
-  await assert.rejects(() => buildCommand(["--all"], root), /outside knowledge/);
+  await assert.rejects(() => buildCommand(["--all"], root), /outside the workspace/);
+});
+
+test("build does not bundle workspace AGENTS.md", async () => {
+  const root = fixtureWorkspace();
+  write(path.join(root, "AGENTS.md"), "# project agents\n");
+  write(
+    path.join(root, "skills", "alarm", "SKILL.md"),
+    `---
+name: alarm
+description: agents
+---
+See [agents](../../AGENTS.md).
+`,
+  );
+  await assert.rejects(() => buildCommand(["--all"], root), /reserved path/);
 });

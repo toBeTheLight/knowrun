@@ -2,7 +2,6 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   assertDistAllowed,
-  knowledgeRoot,
   listSkillNames,
   loadWorkspace,
   resolveSkillNames,
@@ -44,7 +43,7 @@ export function needsBuild(lockEntry, hashes, distRel) {
 
 export function assignDestinations(root, skillName, files, destRoot) {
   const skillDir = realpath(skillSourceDir(root, skillName));
-  const knRoot = pathExists(knowledgeRoot(root)) ? realpath(knowledgeRoot(root)) : null;
+  const workspaceReal = realpath(root);
   const scRoot = pathExists(scriptsRoot(root)) ? realpath(scriptsRoot(root)) : null;
 
   const sourceToDest = new Map();
@@ -69,8 +68,7 @@ export function assignDestinations(root, skillName, files, destRoot) {
 
   for (const f of files) {
     if (f.role === "knowledge") {
-      if (!knRoot) continue;
-      const rel = path.relative(knRoot, f.source);
+      const rel = path.relative(workspaceReal, f.source);
       const name = destNameForKnowledge(rel, usedRefs);
       usedRefs.add(name);
       sourceToDest.set(f.source, path.join(destRoot, "references", name));

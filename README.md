@@ -21,17 +21,16 @@ Requires Node.js 18+.
 ```text
 knowrun.yaml            # 配置（缺省走默认）
 knowrun.lock            # 构建生成，建议提交
-knowledge/              # 共享知识（可为软链）
 scripts/                # 共享脚本
-skills/
-  <name>/SKILL.md
+skills/<name>/SKILL.md
+知识库/ 或 docs/ 或任意名字   # 知识目录不保留命名
 dist/                   # 默认产物，不进 git
 ```
 
-源码里的路径相对**当前 Markdown 文件**，且必须落在本工作区的 `knowledge/` 或 `scripts/`：
+源码里的路径相对**当前 Markdown 文件**，知识可以放在工作区任意非保留目录：
 
 ```markdown
-读 [条件配置](../../knowledge/条件配置.md)。
+读 [条件配置](../../知识库/条件配置.md)。
 
     ../../scripts/es-query.sh --app demo --env prod
 ```
@@ -59,6 +58,8 @@ knowrun status
 skills:
   alarm:
     dist: ../alarm-skill
+  pack-only:
+    link: false
 ```
 
 清单来自扫描 `skills/*/SKILL.md`，yaml 只放覆盖项。
@@ -72,6 +73,6 @@ skills:
 - 脚本内部的 `source` / `require` / `import`
 - 知识文之间的链接
 
-`http://`、wiki、其它 skill 不打进包。解析后落在 `knowledge/`、`scripts/`、当前 skill 以外则失败。整文件拷贝。
+`http://`、wiki、其它 skill 不打进包。解析后须在工作区内（当前 skill、`scripts/`、或任意非保留知识目录）。整文件拷贝。
 
 skill 自己的目录按包拷贝；工作区共享文件按图收集后合并进产物。产物里不放 lock；增量记录只在工作区 `knowrun.lock`。

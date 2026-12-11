@@ -9,7 +9,7 @@ test("init creates workspace files", () => {
   const root = tmpDir();
   initWorkspace(root);
   assert.ok(fs.existsSync(path.join(root, "knowrun.yaml")));
-  assert.ok(fs.existsSync(path.join(root, "knowledge")));
+  assert.equal(fs.existsSync(path.join(root, "knowledge")), false);
   assert.ok(fs.existsSync(path.join(root, "scripts")));
   assert.ok(fs.existsSync(path.join(root, "skills")));
   const gi = fs.readFileSync(path.join(root, ".gitignore"), "utf8");

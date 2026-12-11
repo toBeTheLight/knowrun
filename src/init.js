@@ -9,6 +9,10 @@ const YAML = `# knowrun workspace
 # skills:
 #   example-skill:
 #     dist: dist/example-skill
+#     link: false   # optional; skip bulk knowrun link
+#
+# Knowledge folders are not reserved. Put docs anywhere in this workspace
+# (知识库/, docs/, knowledge/, …) and reference them with relative paths.
 `;
 
 const GITIGNORE = `dist/
@@ -24,7 +28,6 @@ export function initWorkspace(dir = process.cwd()) {
 
   fs.mkdirSync(root, { recursive: true });
   fs.writeFileSync(yamlPath, YAML);
-  fs.mkdirSync(path.join(root, "knowledge"), { recursive: true });
   fs.mkdirSync(path.join(root, "scripts"), { recursive: true });
   fs.mkdirSync(path.join(root, "skills"), { recursive: true });
 

@@ -24,7 +24,7 @@ skills/foo/SKILL.md           dist/foo/SKILL.md
 | 东西 | 是什么 | 不是什么 |
 |------|--------|----------|
 | 场景 skill | 给人触发的作业 | 不互相 load，不当库 |
-| `knowledge/` | 领域事实，一篇一份正文 | 不是独立 skill，不是 npm 包 |
+| 知识目录 | 领域事实，一篇一份正文；**目录名不保留**，`知识库/`、`docs/`、`knowledge/` 都行 | 不是独立 skill，不是 npm 包 |
 | `scripts/` | 可执行命令（查 ES、登录） | 不是「基础 skill」依赖链 |
 | knowrun | 知识工作区：发现、依赖图、把知识打进 skill、开发链 | 不是 registry、不是跨 Agent 安装器、不是又一个 skill 包管理器 |
 
@@ -35,24 +35,24 @@ skills/foo/SKILL.md           dist/foo/SKILL.md
 ```text
 knowrun.yaml          # 人改的配置；缺省走默认
 knowrun.lock          # 构建生成；建议提交 git
-knowledge/              # 共享知识（真文件或软链进来）
-scripts/                # 共享脚本
-skills/<name>/SKILL.md  # 源码 skill
-dist/<name>/            # 默认产物，gitignore
+scripts/              # 共享脚本（约定目录，打进产物 scripts/）
+skills/<name>/SKILL.md
+任意知识目录/         # 知识库/、docs/、knowledge/ … 用户自定
+dist/<name>/          # 默认产物，gitignore
 ```
 
-- 不设 `src/` 包一层。`dist/` 不参与开发引用。
-- 软链只允许进 `knowledge/`、`scripts/`，不要直接链进某个 skill。
-- 构建 follow 软链，**拷目标文件内容**进产物（产物里不能是指向仓外的软链）。软链断裂则失败。
-- 源仓提交：`knowledge/`、`scripts/`、`skills/`、`knowrun.yaml`、`knowrun.lock`。默认 `dist/` 不进 git。yaml 把某个 skill 的 dist 指到仓外时，由那个仓自己管版本。
+- 不设 `src/` 包一层。`dist/` 不参与开发引用。`init` 不创建 `knowledge/`。
+- 知识可以软链进来；构建 follow 软链，**拷目标文件内容**进产物。软链断裂则失败。不要把软链直接做进某个 skill。
+- 保留、不能当知识打进包的：`skills/`、`dist/`、`scripts/`（脚本角色）、`.git`、`node_modules`、`.agents`，以及工作区根的 `knowrun.yaml` / `knowrun.lock` / `AGENTS.md` / `CLAUDE.md`。
+- 默认 `dist/` 不进 git。yaml 把某个 skill 的 dist 指到仓外时，由那个仓自己管版本。
 
 ## 路径模型
 
-源码路径相对 **当前文件**（真 Markdown），例如 `skills/alarm/SKILL.md` 里写 `../../knowledge/条件配置.md`。编辑器和开发时的 Agent 都能顺着打开。
+源码路径相对 **当前文件**（真 Markdown），例如 `skills/alarm/SKILL.md` 里写 `../../知识库/条件配置.md`。编辑器和开发时的 Agent 都能顺着打开。
 
-knowrun 校验：解析后必须落在本工作区 `knowledge/` 或 `scripts/`，或当前 skill 目录内。禁止指到工作区其它位置、其它 skill、工作区外（软链目标在仓外可以，因为入口仍在 `knowledge/` / `scripts/` 下）。
+knowrun 校验：解析后必须落在本工作区内（当前 skill、`scripts/`、或任意非保留目录）。禁止其它 skill、工作区外、以及上一节列出的保留路径。软链目标可以在仓外，入口文件仍须在工作区内。
 
-**不要**在源码里写「相对 workspace 根」的 `knowledge/foo.md`：那不是标准 Markdown，会解析到 `skills/<name>/knowledge/`。
+**不要**在源码里写「相对 workspace 根」的裸 `知识库/foo.md`：那不是标准 Markdown，会解析到 `skills/<name>/知识库/`。
 
 开发跑源码，构建只为发出去。同一台机器不要同时加载 `skills/` 和 `dist/`。
 
@@ -66,11 +66,11 @@ knowrun 校验：解析后必须落在本工作区 `knowledge/` 或 `scripts/`�
 - 路径全部改成包内相对路径
 - **产物不放 lock**，发出去的是普通 Agent Skill
 
-规范里「引用一层」指阅读链（`SKILL.md` 直接指向附件，不要 `A.md → B.md → C.md` 才读到正文），不是禁止文件夹多一层。业务分类留在源库 `knowledge/` 的目录里；进包后摊平。Agent 跟链接走，不逛产物目录。
+规范里「引用一层」指阅读链（`SKILL.md` 直接指向附件，不要 `A.md → B.md → C.md` 才读到正文），不是禁止文件夹多一层。业务分类留在用户自己的知识目录里；进包后摊平。Agent 跟链接走，不逛产物目录。
 
 ### 撞名
 
-skill 自有附件文件名优先占住。打进来的共享文件让路：先用 basename，冲突则用源相对路径把 `/` 换成 `-`（`knowledge/ops/规则.md` → `references/ops-规则.md`）。构建改写 `SKILL.md` 以及跟进来的知识文里的路径。脚本同理，但优先保持原相对路径。
+skill 自有附件文件名优先占住。打进来的共享文件让路：先用 basename，冲突则用**相对工作区根**的路径把 `/` 换成 `-`（`知识库/ops/规则.md` → `references/知识库-ops-规则.md`）。构建改写 `SKILL.md` 以及跟进来的知识文里的路径。脚本同理，但优先保持原相对路径。
 
 ## 配置
 
@@ -87,7 +87,7 @@ skills:
     dist: ../alarm-skill   # 相对工作区根，可出仓
 ```
 
-dist 不得落在 `skills/`、`knowledge/`、`scripts/` 内，也不得落在 `linkRoot` 下（开发链源码，发布不要把安装根换成产物）。
+dist 不得落在 `skills/`、`scripts/` 内，也不得落在 `linkRoot` 下（开发链源码，发布不要把安装根换成产物）。
 
 ## 构建
 
@@ -100,7 +100,7 @@ dist 不得落在 `skills/`、`knowledge/`、`scripts/` 内，也不得落在 `l
 - 脚本内部 `source` / `.` / `require` / `import`（不含 `$` / 命令替换）
 - 知识文之间的链接
 
-直到离开 `knowledge/`、`scripts/` 或当前 skill。`http://`、锚点、wiki URL 不跟。其它 skill、工作区其它路径：失败。整文件拷贝，不裁 md。
+直到离开工作区、进保留路径、或进其它 skill。`http://`、锚点、wiki URL 不跟。整文件拷贝，不裁 md。
 
 ### 增量
 
@@ -109,7 +109,7 @@ dist 不得落在 `skills/`、`knowledge/`、`scripts/` 内，也不得落在 `l
 过期条件（三块都要看）：
 
 1. skill 自己：`skills/<name>/` 下源文件
-2. 引用到的 `knowledge/`、`scripts/`（软链跟到目标再 hash）
+2. 引用到的知识文件、`scripts/`（软链跟到目标再 hash）
 3. 图变了（例如新加一条链接）
 
 skill 之间不互相当依赖。没有 `knowrun.lock` 时等同全量。
@@ -124,15 +124,19 @@ hash 与依赖记录只写工作区 **`knowrun.lock`**，不要写进 yaml（yam
 
 `knowrun link` 把 `skills/<name>` 软链到 `linkRoot/<name>`（默认 `~/.agents/skills`）。已存在且不是本工作区这条链：失败，不覆盖。
 
+`skills.<name>.link: false` 时，**不带名字**的 `knowrun link` 会跳过该 skill；`knowrun link <name>` 仍可强制链上。`knowrun status` 显示 `link=off`。
+
 `unlink` 只删「确实指向本工作区该 skill」的软链。
 
 v1 只链这一处安装根。其它 Agent 目录以后在 yaml 里加，不要默认链一堆。
+
+工作区根的 `AGENTS.md` **不会**被拷进 `~/.agents`，`link` 也不碰它。它只在你打开这个文件夹当项目时生效。`link` 只会按 skill 名各挂一条链；若不想进全局索引，把 `linkRoot` 改成工作区内的 `.agents/skills`。
 
 ## v1 命令
 
 | 命令 | 行为 |
 |------|------|
-| `knowrun init [dir]` | 建 yaml、`knowledge/`、`scripts/`、`skills/`、gitignore `dist/` |
+| `knowrun init [dir]` | 建 yaml、`scripts/`、`skills/`、gitignore `dist/` |
 | `knowrun build [--all] [name...]` | 增量或强制构建 |
 | `knowrun link [name...]` | 软链源码到安装根 |
 | `knowrun unlink [name...]` | 只摘自己的链 |

@@ -10,7 +10,12 @@ import {
   underDir,
   walkFiles,
 } from "./fsutil.js";
-import { knowledgeRoot, scriptsRoot, skillSourceDir } from "./config.js";
+import {
+  RESERVED_DIR_NAMES,
+  RESERVED_ROOT_FILES,
+  scriptsRoot,
+  skillSourceDir,
+} from "./config.js";
 
 const MD_LINK = /!?\[(?:[^\]]*)]\(\s*<?([^>\s)]+?)(?:\s+(?:"[^"]*"|'[^']*'))?\s*>?\)/g;
 const FENCE = /```[^\n]*\n([\s\S]*?)```/g;
@@ -68,11 +73,15 @@ function pathsFromText(text) {
   return out;
 }
 
-function classify(realFile, skillReal, knowledgeReal, scriptsReal) {
+function classify(realFile, skillReal, workspaceReal, scriptsReal) {
   if (underDir(realFile, skillReal)) return "skill";
-  if (knowledgeReal && underDir(realFile, knowledgeReal)) return "knowledge";
   if (scriptsReal && underDir(realFile, scriptsReal)) return "script";
-  return "outside";
+  if (!underDir(realFile, workspaceReal)) return "outside";
+  const rel = path.relative(workspaceReal, realFile);
+  const top = rel.split(path.sep)[0];
+  if (RESERVED_DIR_NAMES.has(top)) return "outside";
+  if (!rel.includes(path.sep) && RESERVED_ROOT_FILES.has(path.basename(realFile))) return "outside";
+  return "knowledge";
 }
 
 function optionalReal(dir) {
@@ -92,7 +101,7 @@ export function collectGraph(root, skillName) {
   }
 
   const skillReal = realpath(skillDir);
-  const knowledgeReal = optionalReal(knowledgeRoot(root));
+  const workspaceReal = realpath(root);
   const scriptsReal = optionalReal(scriptsRoot(root));
 
   const queue = [];
@@ -113,21 +122,21 @@ export function collectGraph(root, skillName) {
     if (seen.has(real)) continue;
     seen.add(real);
 
-    const role = classify(real, skillReal, knowledgeReal, scriptsReal);
+    const role = classify(real, skillReal, workspaceReal, scriptsReal);
     files.push({ source: real, role, from: file });
 
     if (!isTextFile(real)) continue;
     const content = fs.readFileSync(real, "utf8");
     const refs = extractRawRefs(content, real);
     for (const ref of refs) {
-      enqueueRef(ref, real, root, skillReal, knowledgeReal, scriptsReal, queue);
+      enqueueRef(ref, real, root, skillReal, workspaceReal, scriptsReal, queue);
     }
   }
 
   return files;
 }
 
-function enqueueRef(ref, fromFile, root, skillReal, knowledgeReal, scriptsReal, queue) {
+function enqueueRef(ref, fromFile, root, skillReal, workspaceReal, scriptsReal, queue) {
   if (isUrl(ref) || isAnchor(ref)) return;
   const stripped = stripHash(ref.split("?")[0]);
   if (!stripped) return;
@@ -147,10 +156,10 @@ function enqueueRef(ref, fromFile, root, skillReal, knowledgeReal, scriptsReal, 
     throw new Error(`Broken symlink referenced from ${fromFile}: ${ref}`);
   }
 
-  const role = classify(real, skillReal, knowledgeReal, scriptsReal);
+  const role = classify(real, skillReal, workspaceReal, scriptsReal);
   if (role === "outside") {
     throw new Error(
-      `Path ${ref} in ${fromFile} resolves outside knowledge/, scripts/, and the skill directory (${real})`,
+      `Path ${ref} in ${fromFile} is outside the workspace, in a reserved path, or in another skill (${real})`,
     );
   }
   queue.push(real);

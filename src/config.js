@@ -51,19 +51,37 @@ export function skillSourceDir(root, name) {
   return path.join(root, "skills", name);
 }
 
+export function skillEntry(config, name) {
+  const entry = config.skills?.[name];
+  if (entry && typeof entry === "object") return entry;
+  return {};
+}
+
+/** Default true. Set `link: false` in knowrun.yaml to skip bulk `knowrun link`. */
+export function skillLinkEnabled(config, name) {
+  const entry = skillEntry(config, name);
+  if (entry.link === false) return false;
+  return true;
+}
+
 export function skillDistDir(root, config, name) {
-  const override = config.skills?.[name]?.dist;
+  const override = skillEntry(config, name).dist;
   if (override) return path.resolve(root, expandHome(String(override)));
   return path.resolve(root, config.distRoot, name);
 }
 
+export const RESERVED_DIR_NAMES = new Set(["skills", "dist", ".git", "node_modules", ".agents"]);
+export const RESERVED_ROOT_FILES = new Set([
+  "knowrun.yaml",
+  "knowrun.lock",
+  "AGENTS.md",
+  "CLAUDE.md",
+  ".gitignore",
+]);
+
 export function assertDistAllowed(root, dest, linkRoot) {
   const resolved = path.resolve(dest);
-  const banned = [
-    path.join(root, "skills"),
-    path.join(root, "knowledge"),
-    path.join(root, "scripts"),
-  ];
+  const banned = [path.join(root, "skills"), path.join(root, "scripts")];
   for (const b of banned) {
     if (resolved === b || resolved.startsWith(b + path.sep)) {
       throw new Error(`dist path must not be inside ${path.relative(root, b) || b}: ${dest}`);
@@ -82,10 +100,6 @@ export function resolveSkillNames(root, names) {
     throw new Error(`Skill not found (need skills/<name>/SKILL.md): ${missing.join(", ")}`);
   }
   return names;
-}
-
-export function knowledgeRoot(root) {
-  return path.join(root, "knowledge");
 }
 
 export function scriptsRoot(root) {

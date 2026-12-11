@@ -12,8 +12,8 @@ Usage:
   knowrun unlink [name...]
   knowrun status
 
-The workspace is a knowledge base (knowledge/ + scripts/).
-Skills reference it; build bundles each skill so that knowledge can run.
+The workspace is a knowledge base. Put docs in any folder you like.
+Skills reference them; build bundles each skill so that knowledge can run.
 Develop against source (skills/<name>). link points ~/.agents/skills at source.
 `;
 

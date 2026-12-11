@@ -1,6 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
-import { loadWorkspace, resolveSkillNames, skillSourceDir } from "./config.js";
+import {
+  listSkillNames,
+  loadWorkspace,
+  resolveSkillNames,
+  skillLinkEnabled,
+  skillSourceDir,
+} from "./config.js";
 import { ensureDir, pathExists, realpath } from "./fsutil.js";
 
 function linkPath(linkRoot, name) {
@@ -66,14 +72,31 @@ export function unlinkSkill(linkRoot, name, sourceDir) {
   return "unlinked";
 }
 
+function resolveLinkTargets(root, config, args) {
+  const explicit = args.length > 0;
+  let names = resolveSkillNames(root, args);
+  if (!explicit) {
+    names = names.filter((name) => skillLinkEnabled(config, name));
+  }
+  return { names, explicit };
+}
+
 export async function linkCommand(args, cwd = process.cwd()) {
   const { root, config } = loadWorkspace(cwd);
-  const names = resolveSkillNames(root, args);
-  if (names.length === 0) {
+  const all = listSkillNames(root);
+  const { names, explicit } = resolveLinkTargets(root, config, args);
+  if (all.length === 0) {
     console.log("No skills to link");
     return [];
   }
   const results = [];
+  if (!explicit) {
+    for (const name of all) {
+      if (skillLinkEnabled(config, name)) continue;
+      console.log(`skipped ${name} (link: false in knowrun.yaml)`);
+      results.push({ name, action: "skipped" });
+    }
+  }
   for (const name of names) {
     const source = skillSourceDir(root, name);
     const action = linkSkill(config.linkRoot, name, source);
@@ -85,7 +108,7 @@ export async function linkCommand(args, cwd = process.cwd()) {
 
 export async function unlinkCommand(args, cwd = process.cwd()) {
   const { root, config } = loadWorkspace(cwd);
-  const names = resolveSkillNames(root, args);
+  const { names } = resolveLinkTargets(root, config, args);
   const results = [];
   for (const name of names) {
     const source = skillSourceDir(root, name);
