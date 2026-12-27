@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knowrun Studio</title>
+<link rel="stylesheet" href="./studio.css">
+</head>
+<body>
+<main>
+<header>
+  <h1><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 6 11 1v30l-9-5zM14 11 30 1v10L14 21zM14 24l8-5 8 5v8z"/></svg>Knowrun <small>Studio</small></h1>
+  <select id="space" aria-label="工作部"></select>
+  <span id="status" role="status">连接中…</span>
+  <button id="reload">刷新</button><button id="create" class="primary" disabled>＋ 新建需求</button>
+</header>
+<section id="home">
+  <h2 id="spaceName">工作部</h2>
+  <p id="folder"></p>
+  <div id="requests"></div>
+</section>
+<section id="demand" hidden>
+  <div class="line"><button id="back">← 全部需求</button><h2 id="title"></h2><button id="book">项目书</button></div>
+  <nav id="members" aria-label="成员列表"></nav>
+  <div id="layout">
+    <article id="board"><div class="line"><h3>需求看板</h3><small id="totals"></small></div>
+      <p id="summary"></p><div id="issues" hidden></div><div id="lanes"></div>
+    </article>
+    <div id="divider" role="separator" aria-label="调整看板比例" tabindex="0" title="拖动改变比例，双击重置"></div>
+    <article id="chat"><div class="line"><h3 id="recipient"></h3><button id="focus" aria-pressed="false">只看对话</button></div>
+      <div id="history" role="log"></div>
+      <form id="form">
+        <textarea id="draft" rows="3" maxlength="15000" placeholder="输入消息，按 Ctrl / ⌘ + Enter 预览"></textarea>
+        <div class="line"><small id="hint"></small><button id="send" class="primary" disabled>预览发送 ↑</button></div>
+      </form>
+    </article>
+  </div>
+</section>
+<footer id="notice" role="status"></footer>
+</main>
+<dialog id="modal"><div class="line"><h2 id="heading"></h2><button id="close" aria-label="关闭">×</button></div>
+  <div id="content"></div><p id="error" role="alert"></p>
+  <button id="confirm" class="primary">确认</button>
+</dialog>
+<script type="module" src="./app.js"></script>
+</body></html>

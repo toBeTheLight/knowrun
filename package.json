@@ -1,18 +1,28 @@
 {
   "name": "knowrun",
-  "version": "0.1.0",
-  "description": "A knowledge workspace that Agent Skills can run. Share knowledge and scripts; bundle each skill into a self-contained package.",
+  "version": "0.2.0",
+  "description": "Share Agent Skills, track project work and open the local Knowrun Studio.",
   "type": "module",
   "bin": {
     "knowrun": "./bin/knowrun.js"
   },
   "files": [
-    "bin",
-    "src"
+    "bin/knowrun.js",
+    "cli/*.js",
+    "harness/knowrun-project/SKILL.md",
+    "harness/knowrun-project/agents/openai.yaml",
+    "harness/knowrun-project/references/*.md",
+    "harness/knowrun-project/scripts/*.mjs",
+    "studio/*.mjs",
+    "studio/public/*.html",
+    "studio/public/*.css",
+    "studio/public/*.js",
+    "DESIGN.md"
   ],
   "scripts": {
-    "test": "node --test test/*.test.js",
-    "knowrun": "node bin/knowrun.js"
+    "test": "node --test",
+    "knowrun": "node bin/knowrun.js",
+    "studio": "node bin/knowrun.js studio"
   },
   "engines": {
     "node": ">=18"

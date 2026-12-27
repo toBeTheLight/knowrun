@@ -1,0 +1,4 @@
+interface:
+  display_name: "Knowrun 项目协作"
+  short_description: "从一条主控对话开始拆分需求、追踪独立成员工单并核对交付结果"
+  default_prompt: "用 $knowrun-project 组织一条新需求，按需为成员新建独立对话并推进到验收。我的目标是……"

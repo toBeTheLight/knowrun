@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { initWorkspace } from "../src/init.js";
+import { initWorkspace } from "../cli/init.js";
 import { tmpDir } from "./helpers.js";
 
 test("init creates workspace files", () => {

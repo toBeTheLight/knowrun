@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import {
@@ -85,7 +85,7 @@ export function expandPackManifest(destRoot, entries) {
 export function runPrepack(destRoot, commands, env = {}) {
   for (const cmd of commands) {
     if (!cmd || !String(cmd).trim()) continue;
-    execFileSync("/bin/sh", ["-c", String(cmd)], {
+    execSync(String(cmd), {
       cwd: destRoot,
       stdio: "inherit",
       env: { ...process.env, ...env },
@@ -101,14 +101,16 @@ export function createZipArchive(destRoot, relPaths, zipPath) {
   if (pathExists(zipPath)) fs.unlinkSync(zipPath);
 
   try {
-    execFileSync("zip", ["-q", zipPath, "-@"], {
+    const windows = process.platform === "win32";
+    const args = windows ? ["-a", "-cf", zipPath, "--null", "-T", "-"] : ["-q", zipPath, "-@"];
+    execFileSync(windows ? "tar.exe" : "zip", args, {
       cwd: destRoot,
-      input: relPaths.join("\n") + "\n",
+      input: windows ? relPaths.join("\0") + "\0" : relPaths.join("\n") + "\n",
       maxBuffer: 64 * 1024 * 1024,
     });
   } catch (err) {
     if (err.code === "ENOENT") {
-      throw new Error("pack zip requires the `zip` command (not found on PATH)");
+      throw new Error("pack requires zip, or tar.exe with ZIP support on Windows");
     }
     throw err;
   }

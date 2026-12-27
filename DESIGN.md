@@ -1,6 +1,16 @@
 # knowrun 设计
 
-迭代时先改这份文档，再改代码。本文记录 **v1 已锁定的约定** 和 **明确不做的事**。实现细节以 `src/` 为准，冲突时先改文档再改实现。
+迭代时先改这份文档，再改代码。本文记录 **v1 已锁定的约定** 和 **明确不做的事**。实现细节以 `cli/` 为准，冲突时先改文档再改实现。
+
+## 模块与运行方式
+
+仓库分为三个目录，通过同一个 npm 包交付。面向开发者的仓库目录与用户的工作目录分开。
+
+- `cli/` 保留原有构建、链接和发布包能力，入口仍为 `bin/knowrun.js`。
+- `harness/knowrun-project/` 是自包含的 Agent Skill。主控按说明分工，T3 Code 持有对话和运行状态，随附的 Node 脚本负责项目书、工单、成员关联、交付检查。没有常驻调度进程。
+- `studio/` 是可选的项目工作台。启动时指定工作目录，界面通过适配器读取登记表与 T3 独立对话。Windows 与 macOS 共用前端和本机 T3 CLI 适配器。没有配置时不扫描其他目录。
+
+`knowrun setup [dir]` 只安装通用项目 Skill 与空登记表，兼容已有工作区，不覆盖不同内容。原 `init` 仍只初始化知识工作区。项目命令可以直接运行 Skill 内的脚本，也可用 `knowrun project`。Studio 的状态来源是目标工作区的 `项目/工作台.json`，文件路径相对该工作区。运行中的项目、聊天和主机配置都不进入发行物。只核对真实运行回执与产物，工单状态不能代替人工验收。
 
 ## 要解决什么
 
@@ -41,8 +51,8 @@ skills/<name>/SKILL.md
 dist/<name>/          # 默认产物，gitignore
 ```
 
-- 不设 `src/` 包一层。`dist/` 不参与开发引用。`init` 不创建 `knowledge/`。
-- 知识可以软链进来；构建 follow 软链，**拷目标文件内容**进产物。软链断裂则失败。不要把软链直接做进某个 skill。
+- 用户工作区不设 `src/` 包一层。`dist/` 不参与开发引用。`init` 不创建 `knowledge/`。
+- 引用知识时会解析真实路径，链接目标仍须满足路径边界。
 - 保留、不能当知识打进包的：`skills/`、`dist/`、`scripts/`（脚本角色）、`.git`、`node_modules`、`.agents`，以及工作区根的 `knowrun.yaml` / `knowrun.lock` / `AGENTS.md` / `CLAUDE.md`。
 - 默认 `dist/` 不进 git。yaml 把某个 skill 的 dist 指到仓外时，由那个仓自己管版本。
 
@@ -50,7 +60,7 @@ dist/<name>/          # 默认产物，gitignore
 
 源码路径相对 **当前文件**（真 Markdown），例如 `skills/alarm/SKILL.md` 里写 `../../知识库/条件配置.md`。编辑器和开发时的 Agent 都能顺着打开。
 
-knowrun 校验：解析后必须落在本工作区内（当前 skill、`scripts/`、或任意非保留目录）。禁止其它 skill、工作区外、以及上一节列出的保留路径。软链目标可以在仓外，入口文件仍须在工作区内。
+knowrun 校验：解析后必须落在本工作区内（当前 skill、`scripts/`、或任意非保留目录）。禁止其它 skill、工作区外、以及上一节列出的保留路径。共享知识建议直接存放在工作区内。
 
 **不要**在源码里写「相对 workspace 根」的裸 `知识库/foo.md`：那不是标准 Markdown，会解析到 `skills/<name>/知识库/`。
 
@@ -104,7 +114,7 @@ dist 不得落在 `skills/`、`scripts/` 内，也不得落在 `linkRoot` 下（
 
 扫依赖时的误报过滤（仍只跟 `./`、`../` 真链）：
 
-- 代码块里的 `Jenkins / ZFlow`、`.../{n}/consoleText`、无 `./` 的 `scripts/foo` 说明文字
+- 代码块里的 `Build / Deploy`、`.../{n}/consoleText`、无 `./` 的 `scripts/foo` 说明文字
 - 行内反引号里的示意链接；`xxx` 占位路径
 - `skills/<name>/dev/` 不参与依赖图（发布白名单通常也不含 `dev/`）
 - `require('./mod')` 会按 Node 习惯尝试 `.js` 等后缀
@@ -125,7 +135,7 @@ skill 之间不互相当依赖。没有 `knowrun.lock` 时等同全量。
 
 ### 发布 zip
 
-`build` **默认只写目录，不打压缩包**。只有在 `knowrun.yaml` 里为某个 skill 显式配置 `pack: true` 或 `pack: { ... }`（且未设 `zip: false`）时，才在产物目录同级再打 **`<distDir>.zip`**（例如 `dist/alarm.zip`，需要系统自带 `zip` 命令）。
+`build` **默认只写目录，不打压缩包**。只有在 `knowrun.yaml` 里为某个 skill 显式配置 `pack: true` 或 `pack: { ... }`（且未设 `zip: false`）时，才在产物目录同级再打 **`<distDir>.zip`**（例如 `dist/alarm.zip`，macOS、Linux 使用 `zip`，Windows 使用支持 ZIP 的 `tar.exe`）。
 
 打包范围（只影响 zip，**不裁剪** `dist/` 目录）按优先级：
 
@@ -190,20 +200,20 @@ v1 只链这一处安装根。其它 Agent 目录以后在 yaml 里加，不要�
 | 文件 | 职责 |
 |------|------|
 | `bin/knowrun.js` | CLI 入口 |
-| `src/cli.js` | 子命令分发 |
-| `src/config.js` | 找工作区、读 yaml、扫描 skill、解析 dist |
-| `src/scan.js` | 抽引用、走依赖图 |
-| `src/rewrite.js` | 撞名命名、改写包内路径 |
-| `src/build.js` | 增量判断、拷贝、改写、写 lock |
-| `src/link.js` | link / unlink |
-| `src/init.js` | 初始化工作区 |
-| `src/status.js` | 状态 |
-| `src/lock.js` / `src/hash.js` / `src/fsutil.js` | lock、hash、路径工具 |
+| `cli/cli.js` | 子命令分发 |
+| `cli/config.js` | 找工作区、读 yaml、扫描 skill、解析 dist |
+| `cli/scan.js` | 抽引用、走依赖图 |
+| `cli/rewrite.js` | 撞名命名、改写包内路径 |
+| `cli/build.js` | 增量判断、拷贝、改写、写 lock |
+| `cli/link.js` | link / unlink |
+| `cli/init.js` | 初始化工作区 |
+| `cli/status.js` | 状态 |
+| `cli/lock.js` / `cli/hash.js` / `cli/fsutil.js` | lock、hash、路径工具 |
 
 ## 明确不做（除非改设计）
 
 - skill 依赖 skill；构建时把 knowledge 拷进源码 skill
-- 让别人装整个 dojo / 整仓 skills 才能用一个作业
+- 强制安装所有技能才能运行单个作业
 - 每个基础能力一个独立 skill / 独立 npm 包
 - 自定义 `{{knowledge:id}}` 占位符（用 Markdown 相对路径）
 - 产物里按业务做二级目录或 `_shared/`

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import { test } from "node:test";
-import { buildCommand } from "../src/build.js";
+import { buildCommand } from "../cli/build.js";
 import { fixtureWorkspace, write } from "./helpers.js";
 
 test("build ignores API ellipsis paths in reference docs", async () => {

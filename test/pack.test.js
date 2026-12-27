@@ -3,13 +3,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { execFileSync } from "node:child_process";
-import { buildCommand } from "../src/build.js";
-import { expandPackManifest } from "../src/pack.js";
+import { buildCommand } from "../cli/build.js";
+import { expandPackManifest } from "../cli/pack.js";
 import { fixtureWorkspace, tmpDir, write } from "./helpers.js";
 
 function hasZip() {
   try {
-    execFileSync("zip", ["-h"], { stdio: "ignore" });
+    if (process.platform === "win32") execFileSync("tar.exe", ["--version"], { stdio: "ignore" });
+    else execFileSync("zip", ["-h"], { stdio: "ignore" });
     return true;
   } catch {
     return false;
@@ -17,6 +18,11 @@ function hasZip() {
 }
 
 const zipOk = hasZip();
+
+function listArchive(file) {
+  return process.platform === "win32" ? execFileSync("tar.exe", ["-tf", file], { encoding: "utf8" })
+    : execFileSync("unzip", ["-l", file], { encoding: "utf8" });
+}
 
 test("expandPackManifest respects directory entries", () => {
   const root = tmpDir();
@@ -62,7 +68,7 @@ See [extra](references/extra.md).
   await buildCommand(["--all"], root);
   const zipPath = path.join(root, "dist", "alarm.zip");
   assert.ok(fs.existsSync(zipPath));
-  const listing = execFileSync("unzip", ["-l", zipPath], { encoding: "utf8" });
+  const listing = listArchive(zipPath);
   assert.match(listing, /SKILL\.md/);
   assert.match(listing, /references\/extra\.md/);
   assert.doesNotMatch(listing, /dev\//);
@@ -92,7 +98,7 @@ description: prepack
   );
   await buildCommand(["--all"], root);
   const zipPath = path.join(root, "dist", "alarm.zip");
-  const listing = execFileSync("unzip", ["-l", zipPath], { encoding: "utf8" });
+  const listing = listArchive(zipPath);
   assert.match(listing, /PACK_STAMP\.txt/);
 });
 

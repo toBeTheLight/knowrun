@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { initWorkspace } from "../src/init.js";
+import { initWorkspace } from "../cli/init.js";
 
 export function tmpDir(prefix = "knowrun-") {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));

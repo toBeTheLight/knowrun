@@ -50,7 +50,7 @@ export function linkSkill(linkRoot, name, sourceDir) {
     throw new Error(`${dest} already exists and is not a knowrun link. Refusing to overwrite.`);
   }
 
-  fs.symlinkSync(target, dest);
+  fs.symlinkSync(target, dest, process.platform === "win32" ? "junction" : "dir");
   return "linked";
 }
 

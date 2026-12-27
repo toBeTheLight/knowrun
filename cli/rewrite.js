@@ -56,8 +56,6 @@ export function rewriteContent(content, sourceFile, sourceToDest) {
   const replacements = [];
   for (const ref of refs) {
     if (isUrl(ref) || isAnchor(ref)) continue;
-    const hashIndex = ref.indexOf("#");
-    const hash = hashIndex === -1 ? "" : ref.slice(hashIndex);
     const stripped = stripHash(ref.split("?")[0]);
     const resolved = path.resolve(path.dirname(sourceFile), stripped);
     const dest = findDest(resolved, sourceToDest);
@@ -65,9 +63,9 @@ export function rewriteContent(content, sourceFile, sourceToDest) {
     const fromDest = findDest(path.resolve(sourceFile), sourceToDest);
     if (!fromDest) continue;
     const next = relativeFrom(fromDest, dest);
-    const toRef = next + hash;
-    if (stripped === toRef || sameResolvedRef(sourceFile, stripped, next)) continue;
-    replacements.push({ from: stripped, to: toRef });
+    // Only the path gets replaced. The fragment already follows it in the source.
+    if (stripped === next || sameResolvedRef(sourceFile, stripped, next)) continue;
+    replacements.push({ from: stripped, to: next });
   }
   replacements.sort((a, b) => b.from.length - a.from.length);
   let out = content;

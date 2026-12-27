@@ -2,6 +2,7 @@ import { initCommand } from "./init.js";
 import { buildCommand } from "./build.js";
 import { linkCommand, unlinkCommand } from "./link.js";
 import { statusCommand } from "./status.js";
+import { setup } from "./setup.js";
 
 const HELP = `knowrun — a knowledge workspace that skills can run
 
@@ -11,6 +12,9 @@ Usage:
   knowrun link [name...]
   knowrun unlink [name...]
   knowrun status
+  knowrun setup [dir]              Install the workspace-local knowrun-project skill
+  knowrun project --help           Track tickets, deliveries and review
+  knowrun studio [dir ...]         Open the local project dashboard
 
 The workspace is a knowledge base. Put docs in any folder you like.
 Skills reference them; build bundles each skill so that knowledge can run.
@@ -24,11 +28,19 @@ export async function main(argv) {
     return;
   }
   if (cmd === "-v" || cmd === "--version" || cmd === "version") {
-    console.log("0.1.0");
+    console.log("0.2.0");
     return;
   }
 
   switch (cmd) {
+    case "setup":
+      if (args.length > 1 || args[0]?.startsWith("-")) throw new Error("Usage: knowrun setup [dir]");
+      console.log("Project skill ready in " + setup(args[0]));
+      return;
+    case "project":
+      return (await import("../harness/knowrun-project/scripts/project.mjs")).main(args);
+    case "studio":
+      return (await import("../studio/server.mjs")).main(args);
     case "init":
       return initCommand(args);
     case "build":

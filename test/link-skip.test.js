@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { linkCommand } from "../src/link.js";
+import { linkCommand } from "../cli/link.js";
 import { fixtureWorkspace, tmpDir, write } from "./helpers.js";
 
 test("bulk link skips skills with link: false", async () => {

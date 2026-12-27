@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { buildCommand } from "../src/build.js";
+import { buildCommand } from "../cli/build.js";
 import { fixtureWorkspace, write } from "./helpers.js";
 
 test("build copies shared files and rewrites paths", async () => {
@@ -52,14 +52,14 @@ test("build renames colliding knowledge files", async () => {
 
 test("build follows knowledge in a custom folder name", async () => {
   const root = fixtureWorkspace();
-  write(path.join(root, "知识库", "mofang", "note.md"), "# note\n");
+  write(path.join(root, "知识库", "guides", "note.md"), "# note\n");
   write(
     path.join(root, "skills", "alarm", "SKILL.md"),
     `---
 name: alarm
 description: custom knowledge folder
 ---
-Read [note](../../知识库/mofang/note.md).
+Read [note](../../知识库/guides/note.md).
 `,
   );
   await buildCommand(["--all"], root);
@@ -94,7 +94,7 @@ description: prose slash
 ---
 
 \`\`\`text
-Jenkins / ZFlow probe once
+Build / Deploy probe once
 \`\`\`
 `,
   );

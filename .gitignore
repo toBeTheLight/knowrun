@@ -2,3 +2,21 @@ node_modules/
 dist/
 .DS_Store
 *.log
+
+# Local workspaces, generated project state and unpublished builds
+/.agents/
+/.codex/
+/.knowrun/
+/项目/
+/知识库/
+/设定库/
+/knowrun.yaml
+/knowrun.lock
+*.local.json
+.env*
+*.tgz
+*.zip
+coverage/
+*.pem
+*.key
+.cache/
